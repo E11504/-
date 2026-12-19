@@ -1,0 +1,253 @@
+
+#include <iostream>
+#include <string>
+#include <sstream>
+#include <stdexcept>
+#include <limits>
+
+// ============================================================
+//  КЛАСС SmartString — объявление + реализация внутри класса
+// ============================================================
+class SmartString {
+private:
+    std::string text;   
+
+public:
+    // ---------- Конструкторы ----------
+
+    SmartString() {
+        text = "";
+    }
+
+    SmartString(const std::string& s) {
+        text = s;
+    }
+
+    SmartString(const char* s) {
+        if (s != nullptr) text = s;
+        else text = "";
+    }
+
+    SmartString(int number) {
+        text = std::to_string(number);
+    }
+
+    SmartString(double number) {
+        text = std::to_string(number);
+    }
+
+    SmartString& operator=(const std::string& s) {
+        text = s;
+        return *this;
+    }
+
+    SmartString& operator=(const char* s) {
+        if (s != nullptr) text = s;
+        else text = "";
+        return *this;
+    }
+
+    SmartString& operator=(int number) {
+        text = std::to_string(number);
+        return *this;
+    }
+
+    SmartString& operator=(double number) {
+        text = std::to_string(number);
+        return *this;
+    }
+
+    // ---------- Конкатенация ----------
+
+    SmartString operator+(const SmartString& other) const {
+        return SmartString(text + other.text);
+    }
+
+    SmartString operator+(const std::string& s) const {
+        return SmartString(text + s);
+    }
+
+    // ---------- Сравнение ----------
+
+    bool operator==(const SmartString& other) const { return text == other.text; }
+    bool operator!=(const SmartString& other) const { return text != other.text; }
+    bool operator<(const SmartString& other)  const { return text <  other.text; }
+    bool operator>(const SmartString& other)  const { return text >  other.text; }
+
+
+    bool isNumber() const {
+        if (text.empty()) return false;
+
+        std::istringstream stream(text);
+        double value;
+        char extra;
+
+        if (!(stream >> value)) return false; 
+        if (stream >> extra)    return false;  
+        return true;
+    }
+
+    // ---------- Преобразование в числа ----------
+
+    int toInt() const {
+        if (!isNumber()) {
+            throw std::runtime_error("Не число: " + text);
+        }
+        return static_cast<int>(std::stod(text));
+    }
+
+    float toFloat() const {
+        if (!isNumber()) {
+            throw std::runtime_error("Не число: " + text);
+        }
+        return std::stof(text);
+    }
+
+    double toDouble() const {
+        if (!isNumber()) {
+            throw std::runtime_error("Не число: " + text);
+        }
+        return std::stod(text);
+    }
+
+    // ---------- Форматный вывод ----------
+
+    // width - общая ширина поля
+    // fill  - чем заполнять пустоту
+    // align - 'l' слева, 'r' справа, 'c' по центру
+    std::string format(int width, char fill, char align) const {
+        int len = static_cast<int>(text.size());
+
+        if (len >= width) return text;  
+
+        int pad = width - len;
+        int leftSpaces = 0;
+        int rightSpaces = 0;
+
+        if (align == 'r') {
+            leftSpaces = pad;
+        } else if (align == 'c') {
+            leftSpaces = pad / 2;
+            rightSpaces = pad - leftSpaces;
+        } else {
+            rightSpaces = pad;
+        }
+
+        return std::string(leftSpaces, fill) + text + std::string(rightSpaces, fill);
+    }
+
+    // ---------- Прочее ----------
+
+    std::string getText() const {
+        return text;
+    }
+};
+
+//  ВСПОМОГАТЕЛЬНОЕ: показ меню
+// ============================================================
+void showMenu() {
+    std::cout << "\n========== МЕНЮ ==========\n";
+    std::cout << "1. Присвоить строку (оператор =)\n";
+    std::cout << "2. Присвоить число (оператор =)\n";
+    std::cout << "3. Склеить строки (оператор +)\n";
+    std::cout << "4. Сравнить строки (==, !=, <, >)\n";
+    std::cout << "5. Преобразовать в int / float / double\n";
+    std::cout << "6. Форматный вывод\n";
+    std::cout << "7. Показать текущие строки\n";
+    std::cout << "0. Выход\n";
+    std::cout << "===========================\n";
+    std::cout << "Ваш выбор: ";
+}
+
+// ============================================================
+//  ГЛАВНАЯ ФУНКЦИЯ — точка входа в программу
+// ============================================================
+int main() {
+    SmartString s1("Привет");
+    SmartString s2("Мир");
+
+    int choice;
+
+    while (true) {
+        showMenu();
+
+        // Проверяем, что введено число
+        if (!(std::cin >> choice)) {
+            std::cin.clear();
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            std::cout << "Нужно ввести число!\n";
+            continue;
+        }
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+
+        try {
+            if (choice == 1) {
+                std::cout << "Введите текст для s1: ";
+                std::string line;
+                std::getline(std::cin, line);
+                s1 = line;
+                std::cout << "Теперь s1 = \"" << s1.getText() << "\"\n";
+            }
+            else if (choice == 2) {
+                std::cout << "Введите целое число для s2: ";
+                int n;
+                std::cin >> n;
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                s2 = n;
+                std::cout << "Теперь s2 = \"" << s2.getText() << "\"\n";
+            }
+            else if (choice == 3) {
+                SmartString result = s1 + s2;
+                std::cout << "s1 + s2 = \"" << result.getText() << "\"\n";
+            }
+            else if (choice == 4) {
+                std::cout << "s1 = \"" << s1.getText() << "\"\n";
+                std::cout << "s2 = \"" << s2.getText() << "\"\n";
+                std::cout << "s1 == s2 : " << (s1 == s2 ? "да" : "нет") << "\n";
+                std::cout << "s1 != s2 : " << (s1 != s2 ? "да" : "нет") << "\n";
+                std::cout << "s1 <  s2 : " << (s1 <  s2 ? "да" : "нет") << "\n";
+                std::cout << "s1 >  s2 : " << (s1 >  s2 ? "да" : "нет") << "\n";
+            }
+            else if (choice == 5) {
+                std::cout << "s1 = \"" << s1.getText() << "\"\n";
+                if (s1.isNumber()) {
+                    std::cout << "toInt()    = " << s1.toInt() << "\n";
+                    std::cout << "toFloat()  = " << s1.toFloat() << "\n";
+                    std::cout << "toDouble() = " << s1.toDouble() << "\n";
+                } else {
+                    std::cout << "Строка s1 не является числом!\n";
+                }
+            }
+            else if (choice == 6) {
+                int width;
+                char fill, align;
+                std::cout << "Ширина поля: ";
+                std::cin >> width;
+                std::cout << "Символ заполнения: ";
+                std::cin >> fill;
+                std::cout << "Выравнивание (l - слева, r - справа, c - центр): ";
+                std::cin >> align;
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+
+                std::cout << "s1: [" << s1.format(width, fill, align) << "]\n";
+                std::cout << "s2: [" << s2.format(width, fill, align) << "]\n";
+            }
+            else if (choice == 7) {
+                std::cout << "s1 = \"" << s1.getText() << "\"\n";
+                std::cout << "s2 = \"" << s2.getText() << "\"\n";
+            }
+            else if (choice == 0) {
+                std::cout << "До свидания!\n";
+                break;
+            }
+            else {
+                std::cout << "Такого пункта нет. Попробуйте ещё раз.\n";
+            }
+        }
+        catch (const std::exception& e) {
+            std::cout << "ОШИБКА: " << e.what() << "\n";
+        }
+    }
+
+    return 0;
+}
