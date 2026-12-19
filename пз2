@@ -1,0 +1,263 @@
+
+//  Программа: список кандидатов на выборах губернатора
+//  Компиляция:  g++ -std=c++11 main.cpp -o app
+
+#include <iostream>
+#include <string>
+#include <queue>
+#include <vector>
+
+using namespace std;   
+
+
+//  Класс "Заявка кандидата"
+//  В нём хранятся все данные об одном кандидате
+// ============================================================
+class Candidate {
+public:
+    // Данные кандидата
+    string fullName;      // фамилия и инициалы
+    string birthDate;     // дата рождения
+    string birthPlace;    // место рождения
+    int popularity;       // индекс популярности
+
+    // Конструктор — вызывается, когда создаём нового кандидата
+    Candidate(string name, string date, string place, int pop) {
+        fullName = name;
+        birthDate = date;
+        birthPlace = place;
+        popularity = pop;
+    }
+
+    // Пустой конструктор — на всякий случай
+    Candidate() {
+        fullName = "";
+        birthDate = "";
+        birthPlace = "";
+        popularity = 0;
+    }
+
+    // Оператор "меньше" — ОБЯЗАТЕЛЕН для priority_queue!
+    // priority_queue держит наверху "самого большого".
+    bool operator<(const Candidate& other) const {
+        if (popularity < other.popularity) {
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    // Печатаем данные кандидата на экран
+    void print() {
+        cout << "ФИО:            " << fullName << "\n";
+        cout << "Дата рождения:  " << birthDate << "\n";
+        cout << "Место рождения: " << birthPlace << "\n";
+        cout << "Популярность:   " << popularity << "\n";
+    }
+};
+
+//  Функция: показать главное меню
+// ============================================================
+void showMenu() {
+    cout << "\n========== МЕНЮ ==========\n";
+    cout << "1. Добавить кандидата\n";
+    cout << "2. Удалить кандидата\n";
+    cout << "3. Показать список для голосования\n";
+    cout << "4. Показать всех кандидатов\n";
+    cout << "0. Выход\n";
+    cout << "===========================\n";
+    cout << "Ваш выбор: ";
+}
+
+//  Функция: спросить у пользователя индекс популярности
+// ============================================================
+int askPopularity() {
+    int choice = 0;
+
+    // Цикл повторяется, пока пользователь не введёт правильный номер
+    while (true) {
+        cout << "\n--- Какой индекс популярности? ---\n";
+        cout << "1. Поддержан президентом              (70)\n";
+        cout << "2. Поддержан оппозиционной партией    (15)\n";
+        cout << "3. Оппозиционный, снимет в пользу №1  (10)\n";
+        cout << "4. Прочие                             (5)\n";
+        cout << "Ваш выбор: ";
+
+        cin >> choice;
+
+        // Если ввели не число — очищаем и просим заново
+        if (cin.fail()) {
+            cin.clear();
+            cin.ignore(10000, '\n');
+            cout << "Ошибка! Нужно ввести число.\n";
+            continue;
+        }
+        cin.ignore(10000, '\n');   // убираем остаток строки
+
+        if (choice == 1) {
+            return 70;
+        } else if (choice == 2) {
+            return 15;
+        } else if (choice == 3) {
+            return 10;
+        } else if (choice == 4) {
+            return 5;
+        } else {
+            cout << "Нет такого пункта. Попробуйте снова.\n";
+        }
+    }
+}
+
+//  ГЛАВНАЯ ФУНКЦИЯ — с неё начинается программа
+int main() {
+    priority_queue<Candidate> candidates;
+
+    int choice = -1;
+
+    // Бесконечный цикл: показываем меню, пока не выберем 0
+    while (true) {
+        showMenu();
+        cin >> choice;
+        
+        if (cin.fail()) {
+            cin.clear();
+            cin.ignore(10000, '\n');
+            cout << "Ошибка! Нужно ввести число.\n";
+            continue;
+        }
+        cin.ignore(10000, '\n');
+
+        // ---------- 1. Добавление кандидата ----------
+        if (choice == 1) {
+            string name;
+            string date;
+            string place;
+
+            cout << "Введите фамилию и инициалы: ";
+            getline(cin, name);
+
+            cout << "Введите дату рождения: ";
+            getline(cin, date);
+
+            cout << "Введите место рождения: ";
+            getline(cin, place);
+
+            int pop = askPopularity();
+
+            // Создаём кандидата и кладём в очередь
+            Candidate newCandidate(name, date, place, pop);
+            candidates.push(newCandidate);
+
+            cout << "\nКандидат добавлен!\n";
+        }
+
+        // ---------- 2. Удаление кандидата ----------
+        else if (choice == 2) {
+            if (candidates.empty()) {
+                cout << "Список пуст — удалять нечего.\n";
+                continue;
+            }
+
+            cout << "Введите фамилию и инициалы кандидата для удаления: ";
+            string name;
+            getline(cin, name);
+
+            // priority_queue не умеет удалять из середины.
+            // Поэтому перекладываем всех в вектор, кроме нужного,
+            // а потом возвращаем обратно в очередь.
+            vector<Candidate> saved;   // сюда складываем тех, кого оставляем
+            bool found = false;        // нашли ли того, кого удаляем
+
+            while (candidates.empty() == false) {
+                Candidate c = candidates.top();   // берём верхнего
+                candidates.pop();                 // убираем из очереди
+
+                if (c.fullName == name && found == false) {
+                    // Это тот, кого надо удалить — не сохраняем
+                    found = true;
+                } else {
+                    // Остальных сохраняем
+                    saved.push_back(c);
+                }
+            }
+
+            // Возвращаем сохранённых обратно в очередь
+            for (int i = 0; i < saved.size(); i++) {
+                candidates.push(saved[i]);
+            }
+
+            if (found == true) {
+                cout << "Кандидат \"" << name << "\" удалён.\n";
+            } else {
+                cout << "Кандидат с такой фамилией не найден.\n";
+            }
+        }
+
+        // ---------- 3. Список для голосования ----------
+        else if (choice == 3) {
+            if (candidates.empty()) {
+                cout << "Список пуст — кандидатов нет.\n";
+                continue;
+            }
+
+            cout << "\n=== СПИСОК ДЛЯ ГОЛОСОВАНИЯ ===\n";
+            cout << "(сверху — самый популярный)\n\n";
+
+            // Делаем копию очереди, чтобы не потерять данные
+            priority_queue<Candidate> copy = candidates;
+
+            int number = 1;   // номер кандидата в списке
+
+            // Достаём по одному кандидату, пока очередь не опустеет
+            while (copy.empty() == false) {
+                Candidate c = copy.top();   // берём самого популярного
+                copy.pop();                 // убираем из копии
+
+                cout << "--- Кандидат №" << number << " ---\n";
+                c.print();
+                cout << "\n";
+
+                number = number + 1;
+            }
+
+            cout << "=== КОНЕЦ СПИСКА ===\n";
+        }
+
+        // ---------- 4. Показать всех кандидатов ----------
+        else if (choice == 4) {
+            if (candidates.empty()) {
+                cout << "Список пуст.\n";
+                continue;
+            }
+
+            cout << "\nВсего кандидатов: " << candidates.size() << "\n\n";
+
+            priority_queue<Candidate> copy = candidates;
+            int number = 1;
+
+            while (copy.empty() == false) {
+                Candidate c = copy.top();
+                copy.pop();
+
+                cout << "--- №" << number << " ---\n";
+                c.print();
+                cout << "\n";
+
+                number = number + 1;
+            }
+        }
+
+        // ---------- 0. Выход ----------
+        else if (choice == 0) {
+            cout << "Пока!\n";
+            break;   // выходим из цикла while
+        }
+
+        // ---------- Неправильный выбор ----------
+        else {
+            cout << "Нет такого пункта. Попробуйте ещё раз.\n";
+        }
+    }
+
+    return 0;
+}
